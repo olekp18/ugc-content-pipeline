@@ -1,0 +1,22 @@
+{
+  "name": "ugc-content-pipeline",
+  "version": "1.0.0",
+  "description": "Daily UGC content pipeline for TikTok and Instagram — AI tools niche",
+  "main": "src/index.js",
+  "type": "module",
+  "scripts": {
+    "start": "node src/index.js",
+    "once": "node src/index.js --once",
+    "test-pipeline": "node src/index.js --test",
+    "research": "node --import=./src/utils/loadEnv.js src/trendResearcher.js"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^0.30.0",
+    "axios": "^1.7.2",
+    "cheerio": "^1.0.0",
+    "dotenv": "^16.4.5",
+    "googleapis": "^140.0.1",
+    "node-cron": "^3.0.3",
+    "xml2js": "^0.6.2"
+  }
+}
