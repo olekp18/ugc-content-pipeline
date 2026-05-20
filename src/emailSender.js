@@ -9,28 +9,32 @@ function buildEmailBody(date, entries) {
   });
 
   const toolSections = entries.map((e, i) => {
+    const c = e.content || {};
+    const toolUrl = (e.tool.resolvedUrl || e.tool.url || '').split('?')[0];
     const affiliateLine = e.tool.hasAffiliate
-      ? `Affiliate link: [check ${e.tool.url} for affiliate/partner page]`
-      : `Affiliate link: not detected — check manually`;
+      ? `Affiliate: YES — check ${toolUrl} for affiliate/partner page`
+      : `Affiliate: not detected — check manually`;
 
     return `
 ${'─'.repeat(60)}
 TOOL ${i + 1}: ${e.tool.name}
-URL: ${e.tool.url}
+URL: ${toolUrl}
 ${affiliateLine}
+Angle: ${c.angle || '—'}
+Character: ${c.character || '—'}
 ${'─'.repeat(60)}
 
-HOOK USED:
-${e.hook}
+HOOK:
+${c.hook || ''}
 
 SCRIPT:
-${e.script}
+${c.script || ''}
 
 TIKTOK CAPTION:
-${e.captions.tiktok}
+${c.tiktok_caption || ''}
 
 INSTAGRAM CAPTION:
-${e.captions.instagram}
+${c.instagram_caption || ''}
 `.trim();
   }).join('\n\n\n');
 
@@ -74,10 +78,6 @@ function encodeEmail(subject, body) {
     .replace(/=+$/, '');
 }
 
-function extractHook(script) {
-  const match = script.match(/HOOK\n([\s\S]*?)(?=\n\nPROBLEM)/i);
-  return match ? match[1].trim() : script.split('\n')[0];
-}
 
 export async function sendSummaryEmail(entries) {
   const gmail = getGmailClient();
@@ -85,12 +85,7 @@ export async function sendSummaryEmail(entries) {
 
   const subject = `UGC Pipeline — Today's 2 Scripts Ready (${now.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })})`;
 
-  const enrichedEntries = entries.map(e => ({
-    ...e,
-    hook: extractHook(e.script),
-  }));
-
-  const body = buildEmailBody(now, enrichedEntries);
+  const body = buildEmailBody(now, entries);
   const raw = encodeEmail(subject, body);
 
   const res = await gmail.users.messages.send({

@@ -91,40 +91,42 @@ export async function ensureTab() {
 // ─── Extract hashtag block from instagram caption ────────────────────────────
 
 function extractHashtags(instagramCaption) {
-  const lines = instagramCaption.split('\n');
-  // Hashtag block is lines that start with #
-  const hashtagLines = lines.filter(l => l.trim().startsWith('#'));
-  return hashtagLines.join(' ').trim();
-}
-
-// ─── Extract hook line from script ───────────────────────────────────────────
-
-function extractHook(script) {
-  // Hook is the line(s) after "HOOK" label
-  const match = script.match(/HOOK\n([\s\S]*?)(?=\n\nPROBLEM)/i);
-  return match ? match[1].trim() : '';
+  const lines = (instagramCaption || '').split('\n');
+  return lines.filter(l => l.trim().startsWith('#')).join(' ').trim();
 }
 
 // ─── Append a single content row ─────────────────────────────────────────────
+// Accepts either new shape { tool, content } or legacy { tool, script, captions }
 
-export async function logContent({ tool, script, captions }) {
+export async function logContent({ tool, content, script, captions }) {
   const sheets = getSheetsClient();
+
+  // Normalise to new shape
+  const c = content || {
+    hook: '',
+    script: script || '',
+    tiktok_caption: captions?.tiktok || '',
+    instagram_caption: captions?.instagram || '',
+    angle: '',
+    word_count: 0,
+  };
+
   const row = new Array(COLUMNS.length).fill('');
 
   row[COL['Date']] = new Date().toISOString().split('T')[0];
   row[COL['Tool Name']] = tool.name || '';
-  row[COL['Tool URL']] = tool.url || '';
-  row[COL['Affiliate Link']] = '';                         // fill manually
-  row[COL['Hook Used']] = extractHook(script);
-  row[COL['Script']] = script;
-  row[COL['TikTok Caption']] = captions.tiktok || '';
-  row[COL['Instagram Caption']] = captions.instagram || '';
-  row[COL['Hashtags']] = extractHashtags(captions.instagram || '');
+  row[COL['Tool URL']] = (tool.resolvedUrl || tool.url || '').split('?')[0]; // strip ref params
+  row[COL['Affiliate Link']] = '';
+  row[COL['Hook Used']] = c.hook || '';
+  row[COL['Script']] = c.script || '';
+  row[COL['TikTok Caption']] = c.tiktok_caption || '';
+  row[COL['Instagram Caption']] = c.instagram_caption || '';
+  row[COL['Hashtags']] = extractHashtags(c.instagram_caption);
   row[COL['Video Status']] = 'Script Ready';
   row[COL['TikTok Views']] = '';
   row[COL['Instagram Views']] = '';
   row[COL['Clicks']] = '';
-  row[COL['Notes']] = '';
+  row[COL['Notes']] = c.angle ? `Angle: ${c.angle}` : '';
 
   await withRetry(() =>
     sheets.spreadsheets.values.append({
